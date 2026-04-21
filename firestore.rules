@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    
+    function isSignedIn() { return request.auth != null; }
+    
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function getUser(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+    
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && (
+        getUser(request.auth.uid).role == 'admin' || 
+        request.auth.token.email == 'mimimonteiro14@gmail.com' ||
+        request.auth.token.email == 'gabrieljgomes9@gmail.com'
+      );
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUser(data) {
+      return data.uid is string && 
+             data.name is string && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.role in ['admin', 'driver', 'client'] &&
+             data.status in ['active', 'inactive'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidDelivery(data) {
+      return data.hexId is string && data.hexId.size() <= 16 &&
+             data.productName is string && data.productName.size() <= 200 &&
+             data.status in ['in_transit', 'delivered'] &&
+             data.currentPos is map &&
+             data.currentPos.lat is number &&
+             data.currentPos.lng is number;
+    }
+
+    // --- Collection Matches ---
+
+    match /users/{userId} {
+      // PII Isolation: Only owner or admin can read
+      allow get: if isOwner(userId) || isAdmin();
+      // List restricted to admins
+      allow list: if isAdmin();
+      
+      allow create: if isSignedIn() && isOwner(userId) && 
+                      isValidUser(incoming()) && 
+                      incoming().role == 'client' &&
+                      incoming().status == 'active'; // Force default role and status
+      
+      allow update: if (
+        isSignedIn() && (
+          // Admin can change roles and everything
+          (isAdmin() && isValidUser(incoming())) ||
+          // User can update profile but NOT role
+          (isOwner(userId) && isValidUser(incoming()) && 
+           incoming().role == existing().role &&
+           incoming().uid == existing().uid)
+        )
+      );
+    }
+
+    match /deliveries/{deliveryId} {
+      // Simulation requires public read for tracking page (via hexId)
+      // and public write for background task (server.ts)
+      allow read: if true;
+      
+      allow create: if (
+        // Any write must follow schema
+        isValidDelivery(incoming()) &&
+        // Verify creation timestamp
+        incoming().createdAt == request.time
+      );
+      
+      allow update: if (
+        // Must follow schema
+        isValidDelivery(incoming()) &&
+        (
+          // Action: Simulation Movement
+          (incoming().diff(existing()).affectedKeys().hasOnly(['currentPos', 'updatedAt', 'status'])) ||
+          // Action: Admin/Driver Correction
+          isAdmin() || hasRole('driver')
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{msgId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if isAdmin();
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+
+  function hasRole(role) {
+    return isSignedIn() && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role);
+  }
+}

@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-primary: #FFFFFF;
+  --color-bg-deep: #0F172A;
+  --color-indigo-main: #6366F1;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-deep text-white antialiased min-h-screen relative;
+  }
+}
+
+.mesh-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    radial-gradient(circle at 0% 0%, #1E293B 0%, transparent 50%), 
+    radial-gradient(circle at 100% 100%, #334155 0%, transparent 50%), 
+    radial-gradient(circle at 50% 50%, #0F172A 0%, #1E1B4B 100%);
+  z-index: -1;
+}
+
+@utility glass {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+}
+
+@utility glass-card {
+  @apply glass p-6 shadow-2xl;
+}
+
+@utility glass-input {
+  @apply bg-white/5 border border-white/10 rounded-full py-2 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all;
+}
+
+@utility glass-button-primary {
+  @apply bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95;
+}
+
+@utility glass-button-secondary {
+  @apply glass hover:bg-white/10 text-white/80 px-4 py-2 rounded-lg text-xs font-semibold transition-all;
+}
+
+@utility hex-id {
+  @apply font-mono text-slate-400 text-xs tracking-tight;
+}
+
+@utility status-badge {
+  @apply text-[10px] uppercase font-bold px-2 py-0.5 rounded-md;
+}
+
+@utility glass-table {
+  @apply w-full text-left text-sm border-separate border-spacing-0;
+}
+
+.glass-table th {
+  @apply bg-white/5 p-4 text-[10px] font-mono uppercase tracking-widest text-slate-400;
+}
+
+.glass-table td {
+  @apply p-4 border-b border-white/5;
+}
+
+.glass-table tr:last-child td {
+  @apply border-none;
+}
+
+@utility flex-center {
+  @apply flex items-center justify-center;
+}

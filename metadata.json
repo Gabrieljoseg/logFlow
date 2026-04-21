@@ -1,0 +1,6 @@
+{
+  "name": "LogiFlow Python",
+  "description": "Logística em tempo real com geração de dados via Python, mapa interativo e autenticação multi-usuário.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

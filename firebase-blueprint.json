@@ -1,0 +1,53 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access control information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "driver", "client"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Delivery": {
+      "title": "Delivery",
+      "description": "Delivery tracking information.",
+      "type": "object",
+      "properties": {
+        "hexId": { "type": "string" },
+        "productName": { "type": "string" },
+        "category": { "type": "string" },
+        "weight": { "type": "number" },
+        "driverName": { "type": "string" },
+        "vehicleType": { "type": "string", "enum": ["truck", "car", "motorcycle"] },
+        "streetName": { "type": "string" },
+        "currentPos": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "status": { "type": "string", "enum": ["in_transit", "delivered"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hexId", "productName", "status", "currentPos"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data."
+    },
+    "/deliveries/{deliveryId}": {
+      "schema": "Delivery",
+      "description": "Active and past deliveries."
+    }
+  }
+}
